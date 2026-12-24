@@ -19,6 +19,7 @@ The URL stays the same, so the website needs no change.
 
 ## If prices change
 Change them in both `js/main.js` (PRODUCTS) and the script (PRODUCTS), then redeploy both.
+Then run `python3 tools/check.py`. It lists any page or script that still shows an old price.
 
 ## Protection built in
 Prices recalculated server-side, all fields length-limited and cleaned, spreadsheet-formula injection blocked,
