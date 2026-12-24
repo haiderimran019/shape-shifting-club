@@ -151,8 +151,8 @@ function layout(){
   const tabs = [['index.html','Home','home','home'],['programs.html','Plans','programs','grid'],['results.html','Results','results','trophy'],['consultation.html','Book','consult','calendar'],['cart.html','Cart','cart','cart']];
   const waLink = `https://wa.me/${WA}`;
   const nav = document.getElementById('nav');
-  if(nav) nav.outerHTML = `<a class="skip" href="#main">Skip to content</a><header class="nav"><div class="wrap">
-    <a href="index.html" class="logo" aria-label="The Shape Shifting Club home"><img src="assets/logo.svg" alt="" width="46" height="46"><span>Shape<b>Shifting</b> Club</span></a>
+  if(nav) nav.outerHTML = `<a class="skip" href="${location.pathname}#main">Skip to content</a><header class="nav"><div class="wrap">
+    <a href="index.html" class="logo" aria-label="The Shape Shifting Club home"><img src="assets/logo-192.webp" alt="" width="46" height="46"><span>Shape<b>Shifting</b> Club</span></a>
     <nav class="nav-links" aria-label="Main">${links.map(l => `<a href="${l[0]}"${page===l[2]?' aria-current="page"':''}>${l[1]}</a>`).join('')}</nav>
     <div class="nav-actions">
       <button type="button" class="icon-btn theme-toggle" aria-label="Switch between light and dark mode">${ICONS.moon}${ICONS.sun}</button>
@@ -165,7 +165,7 @@ function layout(){
   const foot = document.getElementById('footer');
   if(foot) foot.outerHTML = `<footer><div class="wrap">
     <div class="foot">
-      <div><a href="index.html" class="logo"><img src="assets/logo.svg" alt="" width="64" height="64"><span>Shape<b>Shifting</b> Club</span></a>
+      <div><a href="index.html" class="logo"><img src="assets/logo-192.webp" alt="" width="64" height="64"><span>Shape<b>Shifting</b> Club</span></a>
         <p>Personalized fitness and nutrition for men and women across Pakistan. Better today, stronger tomorrow.</p>
         <div class="socials"><a href="${INSTA}" target="_blank" rel="noopener noreferrer" aria-label="Instagram">${ICONS.insta}</a><a href="${waLink}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp">${ICONS.wa}</a></div></div>
       <div><h2>Pages</h2><ul>${links.map(l => `<li><a href="${l[0]}">${l[1]}</a></li>`).join('')}</ul></div>
@@ -285,8 +285,8 @@ function faq(){
   document.querySelectorAll('.qa').forEach((qa,k) => {
     const b = qa.querySelector('button'), ans = qa.querySelector('.ans');
     b.insertAdjacentHTML('beforeend', `<span class="pm">${ICONS.plus}</span>`);
-    ans.id = 'faq-' + k; b.setAttribute('aria-controls', ans.id); b.setAttribute('aria-expanded','false');
-    b.addEventListener('click', () => { const open = qa.classList.toggle('open'); b.setAttribute('aria-expanded', open); ans.style.maxHeight = open ? ans.scrollHeight + 'px' : 0; });
+    ans.id = 'faq-' + k; b.setAttribute('aria-controls', ans.id); b.setAttribute('aria-expanded','false'); ans.inert = true;
+    b.addEventListener('click', () => { const open = qa.classList.toggle('open'); b.setAttribute('aria-expanded', open); ans.inert = !open; ans.style.maxHeight = open ? ans.scrollHeight + 'px' : 0; });
   });
 }
 
@@ -387,7 +387,9 @@ function logLead(payload){
   }catch(e){}
 }
 const waUrl = text => `https://wa.me/${WA}?text=${encodeURIComponent(text)}`;
-function openWhatsApp(url){ const w = window.open(url, '_blank', 'noopener,noreferrer'); if(!w) location.href = url; }
+/* window.open always returns null with 'noopener', so cut the link back to this page by hand.
+   Otherwise the fallback also sends this tab to WhatsApp and the payment details are never seen. */
+function openWhatsApp(url){ const w = window.open(url, '_blank'); if(w) w.opener = null; else location.href = url; }
 
 /* Message the customer sends to Hasnain (matches his welcome template) */
 function orderMessage(kind, id, items, total, d, extra){
@@ -457,6 +459,7 @@ const leadFields = () => `
 function cartPage(){
   const root = document.getElementById('cart-root'); if(!root) return;
   const render = () => {
+    const typed = [...new FormData(root.querySelector('#checkout') || undefined)];
     const {items,total,was,save} = Cart.totals();
     if(!items.length){
       root.innerHTML = `<div class="card empty"><div class="big-ic">${ICONS.cart}</div><h2>Your cart is empty</h2><p>Pick a plan to start your transformation.</p><a href="programs.html" class="btn btn-primary">See plans ${ICONS.arrowR}</a></div>`;
@@ -487,6 +490,10 @@ function cartPage(){
     root.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => Cart.remove(b.dataset.rm));
     root.querySelectorAll('[data-up]').forEach(b => b.onclick = () => addToCart(b.dataset.up));
     const form = root.querySelector('#checkout');
+    // Keep what the customer already typed when a plan is added or removed
+    typed.forEach(([name, value]) => form.querySelectorAll(`[name="${name}"]`).forEach(i => {
+      if(i.type === 'radio' || i.type === 'checkbox') i.checked = i.checked || i.value === value; else i.value = value;
+    }));
     form.addEventListener('submit', e => {
       e.preventDefault();
       const d = readLead(form);
